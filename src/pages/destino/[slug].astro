@@ -1,0 +1,207 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Hero from '../../components/Hero';
+import PostCard from '../../components/PostCard';
+import { sanityClient, QUERIES } from '../../lib/sanity';
+import type { Country, Post } from '../../lib/sanity';
+
+export async function getStaticPaths() {
+  const countries = await sanityClient.fetch<Country[]>(QUERIES.allCountries);
+  
+  return countries.map((country) => ({
+    params: { slug: country.slug.current },
+    props: { country }
+  }));
+}
+
+const { country } = Astro.props;
+
+// Fetch posts for this country with full data
+const countryData = await sanityClient.fetch(
+  QUERIES.countryBySlug(country.slug.current)
+);
+
+// Helper function to get image URL from Sanity
+function getImageUrl(imageRef: any) {
+  if (!imageRef?.asset?._ref) return '/placeholder.jpg';
+  const ref = imageRef.asset._ref;
+  const [, id, dimensions, format] = ref.split('-');
+  return `https://cdn.sanity.io/images/${import.meta.env.PUBLIC_SANITY_PROJECT_ID || 'ideqvmi3'}/production/${id}-${dimensions}.${format}`;
+}
+
+const posts = countryData?.posts || [];
+---
+
+<BaseLayout
+  title={`${country.name} - Guía de Viaje | Viajando con Pablo`}
+  description={country.description || `Descubre los mejores destinos y experiencias en ${country.name}`}
+  image={getImageUrl(country.heroImage)}
+>
+  <main>
+    <!-- Hero Section -->
+    <Hero
+      client:load
+      title={country.name}
+      subtitle={country.description}
+      imageUrl={getImageUrl(country.heroImage)}
+      imageAlt={country.heroImage.alt || country.name}
+    />
+
+    <!-- Posts Section -->
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Experiencias en {country.name}</h2>
+          <p class="section-subtitle">
+            {posts.length > 0 
+              ? `Descubre ${posts.length} ${posts.length === 1 ? 'experiencia' : 'experiencias'} únicas`
+              : 'Próximamente nuevas experiencias'}
+          </p>
+        </div>
+
+        {posts.length > 0 ? (
+          <div class="posts-grid">
+            {posts.map((post: Post, index: number) => (
+              <PostCard
+                client:visible
+                key={post._id}
+                title={post.title}
+                excerpt={post.excerpt}
+                imageUrl={getImageUrl(post.mainImage)}
+                imageAlt={post.mainImage.alt || post.title}
+                slug={post.slug.current}
+                tags={post.tags}
+                featured={post.featured}
+                index={index}
+              />
+            ))}
+          </div>
+        ) : (
+          <div class="empty-state">
+            <p>Estamos preparando contenido increíble sobre {country.name}. ¡Vuelve pronto!</p>
+            <a href="/" class="btn btn-primary">Volver al Inicio</a>
+          </div>
+        )}
+      </div>
+    </section>
+
+    <!-- Map Section (if coordinates available) -->
+    {country.coordinates && (
+      <section class="section section-map">
+        <div class="container">
+          <div class="map-container">
+            <h3 class="map-title">Ubicación</h3>
+            <a
+              href={`https://www.google.com/maps?q=${country.coordinates.lat},${country.coordinates.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="map-link"
+            >
+              <div class="map-placeholder">
+                <span class="map-icon">📍</span>
+                <span class="map-text">Ver en Google Maps</span>
+              </div>
+            </a>
+          </div>
+        </div>
+      </section>
+    )}
+  </main>
+</BaseLayout>
+
+<style>
+  .section-header {
+    text-align: center;
+    margin-bottom: var(--space-3xl);
+  }
+
+  .section-title {
+    font-family: var(--font-serif);
+    font-size: clamp(var(--text-3xl), 4vw, var(--text-5xl));
+    font-weight: 600;
+    color: var(--color-text);
+    margin-bottom: var(--space-md);
+  }
+
+  .section-subtitle {
+    font-family: var(--font-sans);
+    font-size: clamp(var(--text-base), 2vw, var(--text-xl));
+    color: var(--color-text-secondary);
+    max-width: 700px;
+    margin-inline: auto;
+  }
+
+  .posts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: var(--space-xl);
+  }
+
+  @media (max-width: 768px) {
+    .posts-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: var(--space-4xl) var(--space-lg);
+  }
+
+  .empty-state p {
+    font-size: var(--text-xl);
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-xl);
+  }
+
+  .section-map {
+    background: var(--color-bg-secondary);
+  }
+
+  .map-container {
+    max-width: 800px;
+    margin-inline: auto;
+  }
+
+  .map-title {
+    font-family: var(--font-serif);
+    font-size: var(--text-3xl);
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: var(--space-xl);
+  }
+
+  .map-link {
+    display: block;
+    text-decoration: none;
+  }
+
+  .map-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-md);
+    padding: var(--space-4xl);
+    background: white;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    transition: all var(--transition-base);
+  }
+
+  .map-placeholder:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-xl);
+  }
+
+  .map-icon {
+    font-size: 4rem;
+  }
+
+  .map-text {
+    font-family: var(--font-sans);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    color: var(--color-primary);
+  }
+</style>

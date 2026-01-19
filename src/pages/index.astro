@@ -1,16 +1,456 @@
 ---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Hero from "../components/Hero";
+import { sanityClient, QUERIES } from "../lib/sanity";
+import type { Post, Country } from "../lib/sanity";
 
+// Fetch featured posts and countries
+const featuredPosts = await sanityClient.fetch<Post[]>(QUERIES.featuredPosts);
+const allCountries = await sanityClient.fetch<Country[]>(QUERIES.allCountries);
+
+// Helper function to get image URL from Sanity
+function getImageUrl(imageRef: any) {
+  if (!imageRef?.asset?._ref) return "/placeholder.jpg";
+  const ref = imageRef.asset._ref;
+  const [, id, dimensions, format] = ref.split("-");
+  return `https://cdn.sanity.io/images/${import.meta.env.PUBLIC_SANITY_PROJECT_ID || "ideqvmi3"}/production/${id}-${dimensions}.${format}`;
+}
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<BaseLayout>
+  <main>
+    <!-- Hero Section -->
+    <Hero
+      client:load
+      title="Viajando con Pablo"
+      subtitle="Aventuras · Guías · Inspiración"
+      imageUrl="https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=1920&q=80"
+      imageAlt="Travel destination"
+      ctaLink="#viajes"
+    />
+
+    <!-- Featured Posts Section - Modern Layout -->
+    {
+      featuredPosts.length > 0 && (
+        <section class="section content-overlay" id="viajes">
+          <div class="container-wide">
+            {featuredPosts.map((post, index) => (
+              <article class="travel-section">
+                <div class="travel-content">
+                  <div class="travel-header">
+                    <span class="travel-number">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <h2 class="travel-title">{post.title}</h2>
+                  </div>
+                  <p class="travel-excerpt">{post.excerpt}</p>
+                  <a href={`/blog/${post.slug.current}`} class="travel-link">
+                    Leer más
+                    <span class="arrow">→</span>
+                  </a>
+                </div>
+
+                <div class="travel-images">
+                  <div class="travel-image travel-image-large">
+                    <img
+                      src={getImageUrl(post.mainImage)}
+                      alt={post.mainImage.alt || post.title}
+                    />
+                  </div>
+                  <div class="travel-image travel-image-small">
+                    <img
+                      src={getImageUrl(post.mainImage)}
+                      alt={post.mainImage.alt || post.title}
+                    />
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    <!-- Destinations Section -->
+    {
+      allCountries.length > 0 && (
+        <section
+          class="section content-overlay section-destinations"
+          id="destinos"
+        >
+          <div class="container">
+            <div class="section-header-center">
+              <span class="section-label">Explora</span>
+              <h2 class="section-title-xl">Mis Destinos</h2>
+            </div>
+
+            <div class="destinations-grid-modern">
+              {allCountries.map((country) => (
+                <a
+                  href={`/destino/${country.slug.current}`}
+                  class="destination-card-modern"
+                >
+                  <div class="destination-image-modern">
+                    <img
+                      src={getImageUrl(country.heroImage)}
+                      alt={country.heroImage.alt || country.name}
+                    />
+                    <div class="destination-overlay">
+                      <h3 class="destination-name">{country.name}</h3>
+                      <span class="destination-arrow">→</span>
+                    </div>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    <!-- CTA Section -->
+    <section class="section content-overlay section-cta-final">
+      <div class="container">
+        <div class="cta-final-content">
+          <h2 class="cta-final-title">¿Listo para tu Próxima Aventura?</h2>
+          <p class="cta-final-description">
+            Únete a la comunidad de viajeros y descubre destinos increíbles
+          </p>
+          <a href="/blog" class="cta-final-button"> Ver Todos los Posts </a>
+        </div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  /* Content Overlay */
+  .content-overlay {
+    position: relative;
+    z-index: 20;
+    background: var(--color-bg);
+  }
+
+  /* Container */
+  .container-wide {
+    max-width: 1600px;
+    margin-inline: auto;
+    padding-inline: var(--space-xl);
+  }
+
+  /* Travel Section - Modern Layout */
+  .travel-section {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: var(--space-4xl);
+    align-items: center;
+    padding-block: var(--space-4xl);
+    border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .travel-section:last-child {
+    border-bottom: none;
+  }
+
+  .travel-section:nth-child(even) {
+    grid-template-columns: 1.2fr 1fr;
+  }
+
+  .travel-section:nth-child(even) .travel-content {
+    order: 2;
+  }
+
+  .travel-section:nth-child(even) .travel-images {
+    order: 1;
+  }
+
+  @media (max-width: 1024px) {
+    .travel-section,
+    .travel-section:nth-child(even) {
+      grid-template-columns: 1fr;
+      gap: var(--space-2xl);
+    }
+
+    .travel-section:nth-child(even) .travel-content,
+    .travel-section:nth-child(even) .travel-images {
+      order: initial;
+    }
+  }
+
+  /* Travel Content */
+  .travel-header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-lg);
+    margin-bottom: var(--space-lg);
+  }
+
+  .travel-number {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--color-text-tertiary);
+    letter-spacing: 0.1em;
+  }
+
+  .travel-title {
+    font-family: var(--font-serif);
+    font-size: clamp(var(--text-3xl), 4vw, var(--text-5xl));
+    font-weight: 600;
+    color: var(--color-text);
+    letter-spacing: -0.02em;
+    line-height: var(--leading-tight);
+  }
+
+  .travel-excerpt {
+    font-family: var(--font-sans);
+    font-size: clamp(var(--text-base), 1.5vw, var(--text-lg));
+    line-height: var(--leading-relaxed);
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-xl);
+    max-width: 600px;
+  }
+
+  .travel-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--color-text);
+    text-decoration: none;
+    border-bottom: 2px solid var(--color-text);
+    padding-bottom: var(--space-xs);
+    transition: all var(--transition-base);
+  }
+
+  .travel-link:hover {
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+    gap: var(--space-md);
+  }
+
+  .arrow {
+    display: inline-block;
+    transition: transform var(--transition-fast);
+  }
+
+  /* Travel Images - Two Image Layout */
+  .travel-images {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: var(--space-md);
+    height: 600px;
+  }
+
+  @media (max-width: 768px) {
+    .travel-images {
+      height: 400px;
+    }
+  }
+
+  .travel-image {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+  }
+
+  .travel-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--transition-slow);
+  }
+
+  .travel-section:hover .travel-image img {
+    transform: scale(1.05);
+  }
+
+  .travel-image-large {
+    grid-row: 1 / 3;
+  }
+
+  .travel-image-small:nth-child(2) {
+    grid-row: 1 / 2;
+  }
+
+  .travel-image-small:nth-child(3) {
+    grid-row: 2 / 3;
+  }
+
+  /* Destinations Section */
+  .section-destinations {
+    background: var(--color-bg-secondary);
+    padding-block: var(--space-4xl);
+  }
+
+  .section-header-center {
+    text-align: center;
+    margin-bottom: var(--space-4xl);
+  }
+
+  .section-label {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--color-text-tertiary);
+    display: block;
+    margin-bottom: var(--space-md);
+  }
+
+  .section-title-xl {
+    font-family: var(--font-serif);
+    font-size: clamp(var(--text-4xl), 6vw, var(--text-6xl));
+    font-weight: 600;
+    color: var(--color-text);
+    letter-spacing: -0.02em;
+  }
+
+  .destinations-grid-modern {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-lg);
+  }
+
+  @media (max-width: 1200px) {
+    .destinations-grid-modern {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  @media (max-width: 768px) {
+    .destinations-grid-modern {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .destinations-grid-modern {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .destination-card-modern {
+    position: relative;
+    display: block;
+    text-decoration: none;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    aspect-ratio: 3 / 4;
+    transition: transform var(--transition-base);
+  }
+
+  .destination-card-modern:hover {
+    transform: translateY(-8px);
+  }
+
+  .destination-image-modern {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .destination-image-modern img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--transition-slow);
+  }
+
+  .destination-card-modern:hover .destination-image-modern img {
+    transform: scale(1.1);
+  }
+
+  .destination-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to top,
+      rgba(0, 0, 0, 0.8) 0%,
+      rgba(0, 0, 0, 0) 50%
+    );
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: var(--space-lg);
+    color: white;
+  }
+
+  .destination-name {
+    font-family: var(--font-serif);
+    font-size: clamp(var(--text-xl), 2vw, var(--text-2xl));
+    font-weight: 600;
+    color: white;
+    margin-bottom: var(--space-xs);
+  }
+
+  .destination-arrow {
+    font-size: var(--text-xl);
+    opacity: 0;
+    transform: translateX(-10px);
+    transition: all var(--transition-base);
+  }
+
+  .destination-card-modern:hover .destination-arrow {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  /* Final CTA Section */
+  .section-cta-final {
+    padding-block: var(--space-4xl);
+  }
+
+  .cta-final-content {
+    text-align: center;
+    max-width: 800px;
+    margin-inline: auto;
+    padding: var(--space-4xl) var(--space-lg);
+  }
+
+  .cta-final-title {
+    font-family: var(--font-serif);
+    font-size: clamp(var(--text-3xl), 5vw, var(--text-5xl));
+    font-weight: 600;
+    color: var(--color-text);
+    margin-bottom: var(--space-lg);
+    letter-spacing: -0.01em;
+  }
+
+  .cta-final-description {
+    font-family: var(--font-sans);
+    font-size: clamp(var(--text-base), 1.5vw, var(--text-xl));
+    line-height: var(--leading-relaxed);
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-2xl);
+  }
+
+  .cta-final-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-md) var(--space-2xl);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: white;
+    background: var(--color-text);
+    border-radius: var(--radius-full);
+    text-decoration: none;
+    transition: all var(--transition-base);
+  }
+
+  .cta-final-button:hover {
+    background: var(--color-primary);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+</style>

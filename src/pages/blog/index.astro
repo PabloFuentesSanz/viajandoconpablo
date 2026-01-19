@@ -1,0 +1,175 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard';
+import { sanityClient, QUERIES } from '../../lib/sanity';
+import type { Post } from '../../lib/sanity';
+
+// Fetch all posts
+const allPosts = await sanityClient.fetch<Post[]>(QUERIES.allPosts);
+const topPosts = await sanityClient.fetch<Post[]>(QUERIES.topPosts);
+
+// Helper function to get image URL from Sanity
+function getImageUrl(imageRef: any) {
+  if (!imageRef?.asset?._ref) return '/placeholder.jpg';
+  const ref = imageRef.asset._ref;
+  const [, id, dimensions, format] = ref.split('-');
+  return `https://cdn.sanity.io/images/${import.meta.env.PUBLIC_SANITY_PROJECT_ID || 'ideqvmi3'}/production/${id}-${dimensions}.${format}`;
+}
+---
+
+<BaseLayout
+  title="Blog - Todas las Experiencias | Viajando con Pablo"
+  description="Explora todas nuestras experiencias de viaje, guías y consejos para tus próximas aventuras"
+>
+  <main>
+    <!-- Header Section -->
+    <section class="blog-header">
+      <div class="container">
+        <h1 class="blog-title">Todas las Experiencias</h1>
+        <p class="blog-subtitle">
+          Descubre {allPosts.length} {allPosts.length === 1 ? 'experiencia' : 'experiencias'} de viaje únicas
+        </p>
+      </div>
+    </section>
+
+    <!-- Top Posts Section -->
+    {topPosts.length > 0 && (
+      <section class="section section-top">
+        <div class="container">
+          <div class="section-header">
+            <h2 class="section-title">✨ Experiencias Top</h2>
+            <p class="section-subtitle">
+              Nuestras recomendaciones imprescindibles
+            </p>
+          </div>
+
+          <div class="posts-grid">
+            {topPosts.map((post, index) => (
+              <PostCard
+                client:visible
+                key={post._id}
+                title={post.title}
+                excerpt={post.excerpt}
+                imageUrl={getImageUrl(post.mainImage)}
+                imageAlt={post.mainImage.alt || post.title}
+                slug={post.slug.current}
+                country={post.country?.name}
+                tags={post.tags}
+                featured={post.featured}
+                index={index}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+
+    <!-- All Posts Section -->
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Todos los Posts</h2>
+        </div>
+
+        {allPosts.length > 0 ? (
+          <div class="posts-grid">
+            {allPosts.map((post, index) => (
+              <PostCard
+                client:visible
+                key={post._id}
+                title={post.title}
+                excerpt={post.excerpt}
+                imageUrl={getImageUrl(post.mainImage)}
+                imageAlt={post.mainImage.alt || post.title}
+                slug={post.slug.current}
+                country={post.country?.name}
+                tags={post.tags}
+                featured={post.featured}
+                index={index}
+              />
+            ))}
+          </div>
+        ) : (
+          <div class="empty-state">
+            <p>Estamos preparando contenido increíble. ¡Vuelve pronto!</p>
+            <a href="/" class="btn btn-primary">Volver al Inicio</a>
+          </div>
+        )}
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .blog-header {
+    padding-block: var(--space-4xl);
+    background: linear-gradient(
+      135deg,
+      var(--color-bg-secondary) 0%,
+      var(--color-bg-tertiary) 100%
+    );
+    text-align: center;
+  }
+
+  .blog-title {
+    font-family: var(--font-serif);
+    font-size: clamp(var(--text-4xl), 6vw, var(--text-6xl));
+    font-weight: 600;
+    color: var(--color-text);
+    margin-bottom: var(--space-md);
+  }
+
+  .blog-subtitle {
+    font-family: var(--font-sans);
+    font-size: clamp(var(--text-lg), 2vw, var(--text-2xl));
+    color: var(--color-text-secondary);
+  }
+
+  .section-top {
+    background: var(--color-bg);
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: var(--space-3xl);
+  }
+
+  .section-title {
+    font-family: var(--font-serif);
+    font-size: clamp(var(--text-3xl), 4vw, var(--text-5xl));
+    font-weight: 600;
+    color: var(--color-text);
+    margin-bottom: var(--space-md);
+  }
+
+  .section-subtitle {
+    font-family: var(--font-sans);
+    font-size: clamp(var(--text-base), 2vw, var(--text-xl));
+    color: var(--color-text-secondary);
+    max-width: 700px;
+    margin-inline: auto;
+  }
+
+  .posts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: var(--space-xl);
+  }
+
+  @media (max-width: 768px) {
+    .posts-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: var(--space-4xl) var(--space-lg);
+  }
+
+  .empty-state p {
+    font-size: var(--text-xl);
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-xl);
+  }
+</style>

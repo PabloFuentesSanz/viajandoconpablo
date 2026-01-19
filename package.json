@@ -1,5 +1,5 @@
 {
-  "name": "blogviajes",
+  "name": "viajandoconpablo",
   "type": "module",
   "version": "0.0.1",
   "scripts": {
@@ -9,6 +9,16 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^5.16.11"
+    "@astrojs/react": "^4.4.2",
+    "@astrojs/sitemap": "^3.7.0",
+    "@astrojs/vercel": "^9.0.4",
+    "@sanity/client": "^7.14.0",
+    "@sanity/image-url": "^1.2.0",
+    "@types/react": "^19.2.8",
+    "@types/react-dom": "^19.2.3",
+    "astro": "^5.16.11",
+    "framer-motion": "^12.27.0",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3"
   }
 }

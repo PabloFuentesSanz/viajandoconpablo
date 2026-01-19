@@ -1,0 +1,262 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Hero from '../../components/Hero';
+import TravelToolbox from '../../components/TravelToolbox';
+import { sanityClient, QUERIES } from '../../lib/sanity';
+import type { Post } from '../../lib/sanity';
+
+export async function getStaticPaths() {
+  const posts = await sanityClient.fetch<Post[]>(QUERIES.allPosts);
+  
+  return posts.map((post) => ({
+    params: { slug: post.slug.current },
+    props: { post }
+  }));
+}
+
+const { post } = Astro.props;
+
+// Fetch full post data
+const postData = await sanityClient.fetch<Post>(
+  QUERIES.postBySlug(post.slug.current)
+);
+
+// Helper function to get image URL from Sanity
+function getImageUrl(imageRef: any) {
+  if (!imageRef?.asset?._ref) return '/placeholder.jpg';
+  const ref = imageRef.asset._ref;
+  const [, id, dimensions, format] = ref.split('-');
+  return `https://cdn.sanity.io/images/${import.meta.env.PUBLIC_SANITY_PROJECT_ID || 'ideqvmi3'}/production/${id}-${dimensions}.${format}`;
+}
+
+// Format date
+const publishDate = new Date(postData.publishedAt).toLocaleDateString('es-ES', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric'
+});
+---
+
+<BaseLayout
+  title={`${postData.title} | Viajando con Pablo`}
+  description={postData.excerpt}
+  image={getImageUrl(postData.mainImage)}
+>
+  <main>
+    <!-- Hero Section -->
+    <Hero
+      client:load
+      title={postData.title}
+      subtitle={postData.excerpt}
+      imageUrl={getImageUrl(postData.mainImage)}
+      imageAlt={postData.mainImage.alt || postData.title}
+    />
+
+    <!-- Article Content -->
+    <article class="article">
+      <div class="container container-narrow">
+        <!-- Article Meta -->
+        <div class="article-meta">
+          {postData.country && (
+            <a href={`/destino/${postData.country.slug.current}`} class="article-country">
+              📍 {postData.country.name}
+            </a>
+          )}
+          <time class="article-date" datetime={postData.publishedAt}>
+            {publishDate}
+          </time>
+          {postData.tags && postData.tags.length > 0 && (
+            <div class="article-tags">
+              {postData.tags.map((tag) => (
+                <span class="article-tag">{tag}</span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <!-- Article Body -->
+        <div class="article-body">
+          {postData.body && postData.body.map((block: any) => {
+            if (block._type === 'block') {
+              // Handle text blocks
+              const text = block.children?.map((child: any) => child.text).join('') || '';
+              
+              if (block.style === 'h2') {
+                return <h2>{text}</h2>;
+              } else if (block.style === 'h3') {
+                return <h3>{text}</h3>;
+              } else if (block.style === 'h4') {
+                return <h4>{text}</h4>;
+              } else {
+                return <p>{text}</p>;
+              }
+            } else if (block._type === 'image') {
+              // Handle images
+              return (
+                <figure class="article-image">
+                  <img 
+                    src={getImageUrl(block)} 
+                    alt={block.alt || ''} 
+                  />
+                  {block.caption && (
+                    <figcaption>{block.caption}</figcaption>
+                  )}
+                </figure>
+              );
+            }
+          })}
+        </div>
+
+        <!-- Travel Toolbox -->
+        <TravelToolbox
+          client:visible
+          bookingUrl={postData.bookingUrl}
+          skyscannerUrl={postData.skyscannerUrl}
+          coordinates={postData.coordinates}
+        />
+
+        <!-- Back to Country -->
+        {postData.country && (
+          <div class="article-footer">
+            <a href={`/destino/${postData.country.slug.current}`} class="btn btn-secondary">
+              ← Ver más sobre {postData.country.name}
+            </a>
+          </div>
+        )}
+      </div>
+    </article>
+  </main>
+</BaseLayout>
+
+<style>
+  .article {
+    padding-block: var(--space-4xl);
+  }
+
+  .article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+    padding-bottom: var(--space-xl);
+    margin-bottom: var(--space-xl);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .article-country {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: 600;
+    color: var(--color-primary);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+  }
+
+  .article-country:hover {
+    color: var(--color-primary-dark);
+  }
+
+  .article-date {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    color: var(--color-text-tertiary);
+  }
+
+  .article-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin-left: auto;
+  }
+
+  .article-tag {
+    padding: var(--space-xs) var(--space-sm);
+    background: var(--color-bg-secondary);
+    color: var(--color-text-secondary);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    border-radius: var(--radius-full);
+    text-transform: capitalize;
+  }
+
+  .article-body {
+    font-family: var(--font-sans);
+    font-size: var(--text-lg);
+    line-height: var(--leading-loose);
+    color: var(--color-text-secondary);
+  }
+
+  .article-body h2 {
+    font-family: var(--font-serif);
+    font-size: var(--text-3xl);
+    font-weight: 600;
+    color: var(--color-text);
+    margin-top: var(--space-3xl);
+    margin-bottom: var(--space-lg);
+  }
+
+  .article-body h3 {
+    font-family: var(--font-serif);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    color: var(--color-text);
+    margin-top: var(--space-2xl);
+    margin-bottom: var(--space-md);
+  }
+
+  .article-body h4 {
+    font-family: var(--font-serif);
+    font-size: var(--text-xl);
+    font-weight: 600;
+    color: var(--color-text);
+    margin-top: var(--space-xl);
+    margin-bottom: var(--space-md);
+  }
+
+  .article-body p {
+    margin-bottom: var(--space-lg);
+  }
+
+  .article-image {
+    margin-block: var(--space-3xl);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .article-image img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .article-image figcaption {
+    padding: var(--space-md);
+    background: var(--color-bg-secondary);
+    font-size: var(--text-sm);
+    color: var(--color-text-tertiary);
+    text-align: center;
+    font-style: italic;
+  }
+
+  .article-footer {
+    margin-top: var(--space-4xl);
+    padding-top: var(--space-xl);
+    border-top: 1px solid var(--color-border);
+    text-align: center;
+  }
+
+  @media (max-width: 768px) {
+    .article-meta {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .article-tags {
+      margin-left: 0;
+    }
+
+    .article-body {
+      font-size: var(--text-base);
+    }
+  }
+</style>

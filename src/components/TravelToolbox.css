@@ -1,0 +1,134 @@
+.travel-toolbox {
+  margin-block: var(--space-4xl);
+  padding: var(--space-3xl);
+  background: linear-gradient(
+    135deg,
+    var(--color-bg-secondary) 0%,
+    var(--color-bg-tertiary) 100%
+  );
+  border-radius: var(--radius-xl);
+}
+
+.toolbox-header {
+  text-align: center;
+  margin-bottom: var(--space-2xl);
+}
+
+.toolbox-title {
+  font-family: var(--font-serif);
+  font-size: clamp(var(--text-2xl), 3vw, var(--text-4xl));
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: var(--space-sm);
+}
+
+.toolbox-subtitle {
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  color: var(--color-text-secondary);
+}
+
+.toolbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-lg);
+}
+
+.toolbox-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-xl);
+  background: white;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: inherit;
+  transition: all var(--transition-base);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.toolbox-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: var(--color-primary);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform var(--transition-base);
+}
+
+.toolbox-card:hover::before {
+  transform: scaleY(1);
+  transform-origin: top;
+}
+
+.toolbox-card:hover {
+  box-shadow: var(--shadow-lg);
+}
+
+.toolbox-card-booking::before {
+  background: linear-gradient(180deg, #003580, #0057b8);
+}
+
+.toolbox-card-flights::before {
+  background: linear-gradient(180deg, #00b2a9, #00d4c8);
+}
+
+.toolbox-card-map::before {
+  background: linear-gradient(180deg, #ea4335, #fbbc04);
+}
+
+.toolbox-icon {
+  font-size: var(--text-4xl);
+  flex-shrink: 0;
+}
+
+.toolbox-content {
+  flex: 1;
+}
+
+.toolbox-card-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-text);
+  margin-bottom: var(--space-xs);
+}
+
+.toolbox-card-description {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-relaxed);
+}
+
+.toolbox-arrow {
+  font-size: var(--text-2xl);
+  color: var(--color-primary);
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+
+.toolbox-card:hover .toolbox-arrow {
+  transform: translateX(5px);
+}
+
+@media (max-width: 768px) {
+  .travel-toolbox {
+    padding: var(--space-xl);
+  }
+
+  .toolbox-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .toolbox-card {
+    padding: var(--space-lg);
+  }
+}
